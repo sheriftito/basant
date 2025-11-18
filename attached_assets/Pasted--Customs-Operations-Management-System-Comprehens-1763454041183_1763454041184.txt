@@ -1,0 +1,1082 @@
+ظام إدارة العمليات الجمركية - البرومبت الشامل
+
+# Customs Operations Management System - Comprehensive Prompt <div dir="rtl"> ## نظرة عامة على النظام
+نظام إدارة العمليات الجمركية هو تطبيق ويب متكامل مبني بتقنيات حديثة لإدارة جميع جوانب أعمال التخليص الجمركي. النظام يدعم اللغة العربية بشكل كامل مع دعم RTL (من اليمين لليسار).
+
+## البنية التقنية (Tech Stack) ### Backend (NestJS)
+Framework: NestJS 10 (Node.js Framework)
+Language: TypeScript 5.1+
+Database: PostgreSQL 17
+ORM: Prisma 5.7
+Authentication: JWT + Refresh Tokens
+Security:
+Helmet (Security Headers)
+CORS Configuration
+Rate Limiting (Throttler)
+bcrypt Password Hashing
+RBAC (Role-Based Access Control)
+Logging: Winston + nest-winston
+Caching: Redis (Optional)
+Documentation: Swagger/OpenAPI
+Process Management: PM2 (Cluster Mode)
+PDF Generation: Puppeteer
+Excel Export: ExcelJS
+### Frontend (React + Vite)
+Framework: React 18
+Build Tool: Vite 5
+Language: TypeScript 5.2+
+Styling: Tailwind CSS 3.3 (with RTL support)
+Routing: React Router v6
+Forms: React Hook Form + Zod Validation
+Data Fetching: TanStack Query (React Query) v5
+Tables: TanStack Table v8
+HTTP Client: Axios
+Icons: lucide-react
+State Management: React Query + Context API
+### Infrastructure
+Containerization: Docker + Docker Compose
+Web Server: Nginx (Reverse Proxy)
+Database: PostgreSQL 17 (Dockerized)
+Process Manager: PM2
+Testing: Playwright (E2E Tests)
+## هيكل المشروع (Project Structure)
+
+customs-operations-system/
+├── backend/                          # Backend NestJS
+│   ├── src/
+│   │   ├── modules/                  # Feature Modules
+│   │   │   ├── auth/                 # Authentication & Authorization
+│   │   │   ├── users/                # User Management
+│   │   │   ├── customers/            # Customer Management
+│   │   │   ├── shipping-agents/     # Shipping Agents & Vessels
+│   │   │   ├── invoices/             # Invoice Management (4 types)
+│   │   │   ├── vouchers/             # Payment/Receipt Vouchers
+│   │   │   ├── treasury/             # Treasury Management
+│   │   │   ├── bank-accounts/        # Bank Account Management
+│   │   │   ├── employees/            # Employee Management
+│   │   │   ├── payroll/              # Payroll Management
+│   │   │   ├── reports/              # Financial & Customs Reports
+│   │   │   ├── settings/             # System Settings
+│   │   │   └── ledger/               # General Ledger
+│   │   ├── common/                   # Shared Utilities
+│   │   │   ├── decorators/           # Custom Decorators
+│   │   │   ├── filters/              # Exception Filters
+│   │   │   ├── guards/               # Auth Guards
+│   │   │   ├── interceptors/         # Interceptors
+│   │   │   └── pipes/                # Validation Pipes
+│   │   └── main.ts                   # Application Entry Point
+│   ├── prisma/
+│   │   ├── schema.prisma             # Database Schema
+│   │   ├── migrations/               # Database Migrations
+│   │   ├── seed.ts                   # Seed Data Script
+│   │   └── clear-data.ts             # Clear Data Script
+│   └── package.json
+│
+├── frontend/                         # Frontend React
+│   ├── src/
+│   │   ├── pages/                    # Page Components
+│   │   │   ├── auth/                 # Login Page
+│   │   │   ├── dashboard/            # Dashboard
+│   │   │   ├── customers/            # Customer Pages
+│   │   │   ├── shipping-agents/     # Shipping Agent Pages
+│   │   │   ├── invoices/             # Invoice Pages
+│   │   │   ├── vouchers/             # Voucher Pages
+│   │   │   ├── treasury/             # Treasury Pages
+│   │   │   ├── bank-accounts/        # Bank Account Pages
+│   │   │   ├── employees/            # Employee Pages
+│   │   │   ├── payroll/              # Payroll Pages
+│   │   │   ├── reports/              # Report Pages
+│   │   │   └── settings/             # Settings Pages
+│   │   ├── components/               # Reusable Components
+│   │   │   ├── layout/               # Layout Components
+│   │   │   ├── common/               # Common Components
+│   │   │   ├── forms/                # Form Components
+│   │   │   └── tables/               # Table Components
+│   │   ├── api/                      # API Client Functions
+│   │   ├── contexts/                 # React Contexts
+│   │   ├── hooks/                    # Custom Hooks
+│   │   ├── utils/                    # Utility Functions
+│   │   ├── styles/                   # Global Styles
+│   │   └── main.tsx                  # Application Entry Point
+│   └── package.json
+│
+├── e2e/                              # End-to-End Tests
+│   ├── auth.spec.ts                  # Authentication Tests
+│   ├── customers.spec.ts             # Customer Tests
+│   └── main-flow.spec.ts             # Main Flow Tests
+│
+├── nginx/                            # Nginx Configuration
+│   └── nginx.conf                    # Reverse Proxy Config
+│
+├── docker-compose.yml                # Development Compose
+├── docker-compose.prod.yml           # Production Compose
+└── README.md                         # Main Documentation
+## الوحدات الرئيسية (Core Modules) ### 1. المصادقة والتفويض (Authentication & Authorization)
+الميزات:
+
+تسجيل دخول آمن باستخدام JWT
+Refresh Tokens لتجديد الجلسة
+نظام صلاحيات (RBAC) بثلاثة أدوار:
+Viewer (مشاهد): عرض البيانات فقط
+Accountant (محاسب): إضافة وتعديل البيانات
+Admin (مدير): صلاحيات كاملة + إدارة المستخدمين
+حماية من محاولات الدخول المتكررة (Rate Limiting)
+تسجيل جميع العمليات الحساسة (Audit Logs)
+الملفات الرئيسية:
+
+Backend: backend/src/modules/auth/
+Frontend: frontend/src/pages/auth/, frontend/src/contexts/AuthContext.tsx
+### 2. إدارة العملاء (Customer Management)
+الميزات:
+
+إضافة وتعديل وحذف العملاء (Soft Delete)
+تصنيف العملاء حسب النوع:
+صادر (Export)
+استيراد (Import)
+ترانزيت (Transit)
+حر (Free)
+رصيد افتتاحي (Opening Balance) مدين أو دائن
+كشف حساب تفصيلي للعميل
+البحث والتصفية المتقدمة
+Pagination (10 عناصر افتراضياً)
+الملفات الرئيسية:
+
+Backend: backend/src/modules/customers/
+Frontend: frontend/src/pages/customers/
+### 3. إدارة الوكلاء الملاحيين (Shipping Agents Management)
+الميزات:
+
+إدارة الوكلاء الملاحيين
+إدارة العبارات (Vessels)
+تسجيل الرحلات البحرية
+حساب أرصدة الوكلاء تلقائياً
+كشف حساب الوكيل
+ربط الفواتير بالوكلاء
+الملفات الرئيسية:
+
+Backend: backend/src/modules/shipping-agents/
+Frontend: frontend/src/pages/shipping-agents/
+### 4. إدارة الفواتير (Invoice Management)
+أنواع الفواتير الأربعة:
+
+#### 4.1 فاتورة صادر (Export Invoice)
+الحقول: رقم الفاتورة، العميل، التاريخ، البيانات، المبلغ، العملة، ملاحظات
+الترقيم التلقائي: EX-YYYY-XXXX (مثال: EX-2024-0001)
+الاستخدام: فواتير التصدير
+#### 4.2 فاتورة استيراد (Import Invoice)
+الحقول الإضافية:
+الرقم الجمركي (Customs Number)
+اسم الشاحن (Shipper Name)
+نوع البضاعة (Goods Type)
+اسم السائق (Driver Name)
+رقم اللوحة (Plate Number)
+الوكيل الملاحي (Shipping Agent)
+العبارة (Vessel)
+رقم الرحلة (Voyage Number)
+الترقيم التلقائي: IM-YYYY-XXXX
+الاستخدام: فواتير الاستيراد
+#### 4.3 فاتورة ترانزيت (Transit Invoice)
+الحقول: مشابهة لفاتورة الاستيراد
+الترقيم التلقائي: TR-YYYY-XXXX
+الاستخدام: فواتير الترانزيت
+#### 4.4 فاتورة حرة (Free Invoice)
+الحقول: الحقول الأساسية فقط
+الترقيم التلقائي: FR-YYYY-XXXX
+الاستخدام: فواتير متنوعة
+الميزات المشتركة:
+
+دعم ضريبة القيمة المضافة (VAT) قابلة للتفعيل/التعطيل
+عناصر متعددة في الفاتورة (Invoice Items)
+حساب الإجمالي تلقائياً
+طباعة احترافية بتنسيق PDF
+معاينة قبل الطباعة
+تصدير Excel
+ربط تلقائي بدفتر الأستاذ (Ledger)
+الملفات الرئيسية:
+
+Backend: backend/src/modules/invoices/
+Frontend: frontend/src/pages/invoices/, frontend/src/components/invoices/
+### 5. إدارة الخزنة والبنوك (Treasury & Bank Management) #### 5.1 الخزنة (Treasury)
+الميزات:
+رصيد افتتاحي
+تسجيل جميع الحركات (قبض/صرف)
+منع الرصيد السالب (قابل للتخصيص)
+تقرير حركة الخزنة
+حساب الرصيد الحالي تلقائياً
+#### 5.2 الحسابات البنكية (Bank Accounts)
+الميزات:
+حسابات بنكية متعددة
+رصيد افتتاحي لكل حساب
+تسجيل الحركات البنكية
+كشف حساب بنكي
+ربط مع السندات
+الملفات الرئيسية:
+
+Backend: backend/src/modules/treasury/, backend/src/modules/bank-accounts/
+Frontend: frontend/src/pages/treasury/, frontend/src/pages/bank-accounts/
+### 6. إدارة السندات (Voucher Management)
+نوعان من السندات:
+
+#### 6.1 سند قبض (Receipt Voucher)
+الاستخدام: تسجيل المقبوضات
+الترقيم: RV-YYYY-XXXX
+الحقول:
+رقم السند
+التاريخ
+المبلغ
+العملة
+طريقة الدفع (نقدي/بنكي)
+الحساب البنكي (إذا كان بنكي)
+المستلم منه
+البيان
+المرفقات
+#### 6.2 سند صرف (Payment Voucher)
+الاستخدام: تسجيل المدفوعات
+الترقيم: PV-YYYY-XXXX
+الحقول: مشابهة لسند القبض + تصنيف المصروف
+تصنيفات المصروفات:
+رواتب (Salaries)
+إيجارات (Rent)
+مصاريف إدارية (Administrative)
+مصاريف تشغيلية (Operational)
+أخرى (Other)
+الميزات المشتركة:
+
+طباعة احترافية
+معاينة قبل الطباعة
+إرفاق ملفات
+ربط تلقائي بالخزنة/البنك
+ربط تلقائي بدفتر الأستاذ
+حذف آمن (Soft Delete)
+الملفات الرئيسية:
+
+Backend: backend/src/modules/vouchers/
+Frontend: frontend/src/pages/vouchers/, frontend/src/components/vouchers/
+### 7. إدارة الموظفين والرواتب (Employee & Payroll Management) #### 7.1 إدارة الموظفين (Employees)
+الحقول:
+الاسم، رقم الهوية، الجوال، الإيميل
+المسمى الوظيفي
+تاريخ التعيين
+الراتب الأساسي
+البدلات (Allowances)
+الخصومات (Deductions)
+الحالة (نشط/غير نشط)
+#### 7.2 إدارة الرواتب (Payroll)
+الميزات:
+إنشاء كشف رواتب شهري
+حساب تلقائي: الراتب الأساسي + البدلات - الخصومات = الصافي
+معاينة قبل الاعتماد
+اعتماد كشف الرواتب
+إنشاء سندات صرف تلقائياً عند الاعتماد
+طباعة كشف الرواتب
+تصدير Excel
+الملفات الرئيسية:
+
+Backend: backend/src/modules/employees/, backend/src/modules/payroll/
+Frontend: frontend/src/pages/employees/, frontend/src/pages/payroll/
+### 8. التقارير (Reports)
+التقارير المتاحة:
+
+#### 8.1 تقرير حركة الخزنة (Treasury Movement Report)
+المحتوى: جميع حركات القبض والصرف النقدية
+الفترة: من تاريخ - إلى تاريخ
+التصدير: PDF, Excel
+#### 8.2 كشف حساب بنكي (Bank Statement)
+المحتوى: حركات حساب بنكي محدد
+الفترة: من تاريخ - إلى تاريخ
+التصدير: PDF, Excel
+#### 8.3 كشف حساب عميل (Customer Statement)
+المحتوى: جميع معاملات العميل (فواتير، مدفوعات)
+الفترة: من تاريخ - إلى تاريخ
+التصدير: PDF, Excel
+#### 8.4 كشف حساب وكيل (Agent Statement)
+المحتوى: جميع معاملات الوكيل الملاحي
+الفترة: من تاريخ - إلى تاريخ
+التصدير: PDF, Excel
+#### 8.5 التقرير الجمركي (Customs Report)
+المحتوى: تقرير شامل لجميع الفواتير الجمركية
+التصفية: حسب النوع، العميل، الفترة
+التصدير: PDF, Excel
+الملفات الرئيسية:
+
+Backend: backend/src/modules/reports/
+Frontend: frontend/src/pages/reports/
+### 9. الإعدادات (Settings)
+أقسام الإعدادات:
+
+#### 9.1 إدارة المستخدمين (User Management)
+إضافة/تعديل/حذف المستخدمين
+تعيين الصلاحيات
+تفعيل/تعطيل المستخدمين
+صلاحية: Admin فقط
+#### 9.2 بيانات الشركة (Company Information)
+الحقول:
+اسم الشركة (عربي وإنجليزي)
+النشاط (عربي وإنجليزي)
+العنوان (عربي وإنجليزي)
+الرقم الضريبي
+رقم الترخيص
+الهاتف، الإيميل
+الشعار (Logo Upload)
+#### 9.3 إعدادات المظهر (Appearance Settings)
+الوضع الداكن/الفاتح (Dark/Light Mode)
+حجم الخط
+اللغة (عربي/إنجليزي)
+#### 9.4 إعدادات الطباعة (Print Settings)
+حجم الورق
+الهوامش
+إظهار/إخفاء الشعار
+تخصيص التذييل
+#### 9.5 إعدادات الترقيم (Numbering Settings)
+تنسيق أرقام الفواتير
+تنسيق أرقام السندات
+إعادة تعيين الترقيم سنوياً
+الملفات الرئيسية:
+
+Backend: backend/src/modules/settings/
+Frontend: frontend/src/pages/settings/
+### 10. دفتر الأستاذ (General Ledger)
+الميزات:
+
+تسجيل تلقائي لجميع المعاملات المالية
+قيود محاسبية مزدوجة (Double Entry)
+ربط مع جميع الوحدات (فواتير، سندات، رواتب)
+تقارير دفتر الأستاذ
+ميزان المراجعة
+أنواع الحسابات:
+
+حسابات العملاء (Customer Accounts)
+حسابات الوكلاء (Agent Accounts)
+حساب الخزنة (Treasury Account)
+الحسابات البنكية (Bank Accounts)
+حسابات الإيرادات (Revenue Accounts)
+حسابات المصروفات (Expense Accounts)
+الملفات الرئيسية:
+
+Backend: backend/src/modules/ledger/
+## نموذج البيانات (Data Model) ### الجداول الرئيسية (Main Tables) #### Users (المستخدمون)
+
+model User {
+  id           Int       @id @default(autoincrement())
+  username     String    @unique
+  passwordHash String
+  name         String
+  role         UserRole  // viewer, accountant, admin
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+#### Customers (العملاء)
+
+model Customer {
+  id             Int          @id @default(autoincrement())
+  name           String
+  phone          String?
+  email          String?
+  address        String?
+  type           CustomerType? // export, import, transit, free
+  openingBalance Decimal      @default(0)
+  openingSide    BalanceSide? // debit, credit
+  isActive       Boolean      @default(true)
+  deletedAt      DateTime?    // Soft Delete
+}
+#### Invoices (الفواتير)
+
+model Invoice {
+  id           Int          @id @default(autoincrement())
+  type         InvoiceType  // export, import, transit, free
+  code         String       // Auto-generated
+  customerId   Int
+  customsNo    String?
+  date         DateTime
+  total        Decimal
+  currency     String       @default("SAR")
+  vatEnabled   Boolean      @default(false)
+  vatRate      Decimal?
+  notes        String?
+  // Additional fields for import/transit
+  shipperName  String?
+  goodsType    String?
+  driverName   String?
+  plateNumber  String?
+  agentId      Int?
+  vesselId     Int?
+  voyageNumber String?
+}
+#### InvoiceItems (عناصر الفاتورة)
+
+model InvoiceItem {
+  id          Int     @id @default(autoincrement())
+  invoiceId   Int
+  description String
+  amount      Decimal
+  sortOrder   Int
+}
+#### Vouchers (السندات)
+
+model Voucher {
+  id            Int          @id @default(autoincrement())
+  type          VoucherType  // receipt, payment
+  code          String       // Auto-generated
+  date          DateTime
+  amount        Decimal
+  currency      String       @default("SAR")
+  paymentMethod PaymentMethod // cash, bank
+  bankAccountId Int?
+  receivedFrom  String?      // For receipt
+  paidTo        String?      // For payment
+  category      String?      // For payment
+  description   String
+  attachments   String[]
+  createdById   Int
+  approvedAt    DateTime?
+}
+#### Employees (الموظفون)
+
+model Employee {
+  id            Int      @id @default(autoincrement())
+  name          String
+  idNumber      String   @unique
+  phone         String?
+  email         String?
+  position      String
+  hireDate      DateTime
+  basicSalary   Decimal
+  allowances    Decimal  @default(0)
+  deductions    Decimal  @default(0)
+  isActive      Boolean  @default(true)
+}
+#### PayrollRuns (كشوف الرواتب)
+
+model PayrollRun {
+  id          Int      @id @default(autoincrement())
+  month       Int      // 1-12
+  year        Int
+  status      String   // draft, approved
+  totalAmount Decimal
+  approvedAt  DateTime?
+  approvedById Int?
+  items       PayrollItem[]
+}
+#### LedgerEntries (قيود دفتر الأستاذ)
+
+model LedgerEntry {
+  id            Int      @id @default(autoincrement())
+  date          DateTime
+  accountType   String   // customer, agent, treasury, bank, revenue, expense
+  accountId     Int?
+  description   String
+  debit         Decimal  @default(0)
+  credit        Decimal  @default(0)
+  referenceType String?  // invoice, voucher, payroll
+  referenceId   Int?
+}
+## الأنماط والمعايير (Patterns & Standards) ### Backend Patterns #### 1. Module Structure
+
+module-name/
+├── dto/                    # Data Transfer Objects
+│   ├── create-*.dto.ts
+│   ├── update-*.dto.ts
+│   └── query-*.dto.ts
+├── entities/               # Prisma Models (if needed)
+├── module-name.controller.ts
+├── module-name.service.ts
+└── module-name.module.ts
+#### 2. API Response Format
+
+// Success Response
+{
+  data: any,
+  message?: string
+}
+
+// Error Response
+{
+  statusCode: number,
+  message: string | string[],
+  error: string
+}
+
+// Paginated Response
+{
+  data: any[],
+  meta: {
+    total: number,
+    page: number,
+    limit: number,
+    totalPages: number
+  }
+}
+#### 3. Authentication & Authorization
+
+// JWT Strategy
+- Access Token: 15 minutes
+- Refresh Token: 7 days
+- Stored in httpOnly cookies
+
+// Guards
+@UseGuards(JwtAuthGuard)           // Requires authentication
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('admin', 'accountant')      // Requires specific roles
+
+// Decorators
+@CurrentUser()                     // Get current user
+@Public()                          // Skip authentication
+#### 4. Error Handling
+
+// Custom Exceptions
+throw new NotFoundException('Customer not found');
+throw new BadRequestException('Invalid data');
+throw new UnauthorizedException('Access denied');
+throw new ConflictException('Duplicate entry');
+
+// Global Exception Filter
+- Logs all errors
+- Returns consistent error format
+- Hides sensitive information in production
+### Frontend Patterns #### 1. Component Structure
+
+// Page Component
+pages/
+  module-name/
+    index.tsx              // List page
+    [id].tsx              // Detail page
+    new.tsx               // Create page
+    edit/[id].tsx         // Edit page
+
+// Reusable Component
+components/
+  module-name/
+    ModuleList.tsx
+    ModuleForm.tsx
+    ModuleCard.tsx
+    ModuleModal.tsx
+#### 2. Data Fetching with React Query
+
+// Query
+const { data, isLoading, error } = useQuery({
+  queryKey: ['customers', filters],
+  queryFn: () => getCustomers(filters),
+  staleTime: 5 * 60 * 1000, // 5 minutes
+});
+
+// Mutation
+const mutation = useMutation({
+  mutationFn: createCustomer,
+  onSuccess: () => {
+    queryClient.invalidateQueries(['customers']);
+    toast.success('تم الإضافة بنجاح');
+  },
+  onError: (error) => {
+    toast.error(error.message);
+  },
+});
+#### 3. Form Handling
+
+// React Hook Form + Zod
+const schema = z.object({
+  name: z.string().min(1, 'الاسم مطلوب'),
+  email: z.string().email('البريد الإلكتروني غير صحيح').optional(),
+});
+
+const form = useForm({
+  resolver: zodResolver(schema),
+  defaultValues: initialData,
+});
+
+const onSubmit = form.handleSubmit((data) => {
+  mutation.mutate(data);
+});
+#### 4. Table with TanStack Table
+
+const columns = [
+  {
+    accessorKey: 'name',
+    header: 'الاسم',
+  },
+  {
+    accessorKey: 'phone',
+    header: 'الهاتف',
+  },
+  {
+    id: 'actions',
+    cell: ({ row }) => <ActionButtons row={row} />,
+  },
+];
+
+const table = useReactTable({
+  data,
+  columns,
+  getCoreRowModel: getCoreRowModel(),
+  getPaginationRowModel: getPaginationRowModel(),
+});
+## الأمان (Security) ### Backend Security
+Authentication
+
+JWT tokens with short expiration
+Refresh tokens for session management
+Password hashing with bcrypt (10 salt rounds)
+Rate limiting on login endpoint (5 attempts per 15 minutes)
+Authorization
+
+Role-based access control (RBAC)
+Route guards for protected endpoints
+Permission checks at service level
+Input Validation
+
+DTO validation with class-validator
+Sanitization of user inputs
+SQL injection protection via Prisma ORM
+Security Headers
+
+Helmet middleware for security headers
+CORS configuration
+CSP (Content Security Policy)
+Audit Logging
+
+All sensitive operations logged
+User actions tracked
+Error logging with Winston
+### Frontend Security
+Authentication
+
+Tokens stored in httpOnly cookies
+Automatic token refresh
+Redirect to login on 401
+Authorization
+
+Route protection with PrivateRoute
+Conditional rendering based on roles
+API calls with auth headers
+Input Validation
+
+Client-side validation with Zod
+XSS prevention
+CSRF protection
+## الأداء (Performance) ### Backend Optimization
+Database
+
+Indexed columns for fast queries
+Pagination for large datasets
+Connection pooling
+Query optimization
+Caching
+
+Redis caching for settings
+Query result caching
+Static asset caching
+Clustering
+
+PM2 cluster mode
+Load balancing
+Zero-downtime deployment
+### Frontend Optimization
+Code Splitting
+
+Lazy loading of routes
+Dynamic imports
+Tree shaking
+Caching
+
+React Query caching
+Browser caching
+Service worker (optional)
+Bundle Optimization
+
+Vite build optimization
+Minification
+Compression
+## التطوير (Development) ### Setup Instructions
+
+# 1. Clone repository
+git clone <repo-url>
+cd customs-operations-system
+
+# 2. Install dependencies
+npm install
+cd backend && npm install
+cd ../frontend && npm install
+
+# 3. Setup database
+cd backend
+cp .env.example .env
+# Edit .env with your database credentials
+npx prisma migrate dev
+npx prisma generate
+npm run seed
+
+# 4. Start development servers
+# Terminal 1 - Backend
+cd backend
+npm run start:dev
+
+# Terminal 2 - Frontend
+cd frontend
+npm run dev
+### Environment Variables
+Backend (.env)
+
+
+DATABASE_URL="postgresql://user:password@localhost:5432/customs_db"
+JWT_SECRET="your-secret-key-change-in-production"
+JWT_REFRESH_SECRET="your-refresh-secret-change-in-production"
+JWT_EXPIRATION="15m"
+JWT_REFRESH_EXPIRATION="7d"
+PORT=3000
+NODE_ENV=development
+CORS_ORIGIN="http://localhost:5173"
+Frontend (.env)
+
+
+VITE_API_URL=http://localhost:3000
+## النشر (Deployment) ### Production Deployment with Docker
+
+# 1. Build and start services
+docker-compose -f docker-compose.prod.yml up -d
+
+# 2. Check logs
+docker-compose -f docker-compose.prod.yml logs -f
+
+# 3. Stop services
+docker-compose -f docker-compose.prod.yml down
+### Production Deployment with PM2
+
+# 1. Build backend
+cd backend
+npm run build
+
+# 2. Start with PM2
+npm run pm2:start
+
+# 3. Build frontend
+cd ../frontend
+npm run build
+
+# 4. Serve with Nginx
+# Copy dist/ to /var/www/html
+### Environment Configuration
+Production Backend (.env)
+
+
+DATABASE_URL="postgresql://user:password@db:5432/customs_db"
+JWT_SECRET="strong-random-secret-key"
+JWT_REFRESH_SECRET="strong-random-refresh-secret"
+JWT_EXPIRATION="15m"
+JWT_REFRESH_EXPIRATION="7d"
+PORT=3000
+NODE_ENV=production
+CORS_ORIGIN="https://yourdomain.com"
+Production Frontend (.env)
+
+
+VITE_API_URL=https://api.yourdomain.com
+## الاختبار (Testing) ### Unit Tests (Backend)
+
+cd backend
+npm test
+npm run test:watch
+npm run test:cov
+### E2E Tests (Playwright)
+
+# Install Playwright
+npm install
+
+# Run tests
+npm run test:e2e
+
+# Run with UI
+npm run test:e2e:ui
+
+# Run in headed mode
+npm run test:e2e:headed
+### Manual Testing Checklist #### Authentication
+تسجيل الدخول بمستخدم صحيح
+تسجيل الدخول بمستخدم خاطئ
+تسجيل الخروج
+تجديد الجلسة تلقائياً
+#### Customers
+إضافة عميل جديد
+تعديل عميل
+حذف عميل
+البحث والتصفية
+عرض كشف حساب
+#### Invoices
+إنشاء فاتورة صادر
+إنشاء فاتورة استيراد
+إنشاء فاتورة ترانزيت
+إنشاء فاتورة حرة
+طباعة فاتورة
+تصدير Excel
+#### Vouchers
+إنشاء سند قبض نقدي
+إنشاء سند قبض بنكي
+إنشاء سند صرف نقدي
+إنشاء سند صرف بنكي
+طباعة سند
+#### Payroll
+إضافة موظف
+إنشاء كشف رواتب
+اعتماد كشف رواتب
+طباعة كشف رواتب
+#### Reports
+تقرير حركة الخزنة
+كشف حساب بنكي
+كشف حساب عميل
+التقرير الجمركي
+تصدير PDF
+تصدير Excel
+## الميزات الخاصة (Special Features) ### 1. دعم RTL (Right-to-Left)
+جميع الواجهات تدعم الاتجاه من اليمين لليسار
+Tailwind CSS مع تكوين RTL
+خطوط عربية (Cairo, Tajawal)
+### 2. الترقيم التلقائي (Auto-Numbering)
+أرقام تلقائية لجميع المستندات
+تنسيق قابل للتخصيص
+إعادة تعيين سنوية اختيارية
+أمثلة:
+فواتير صادر: EX-2024-0001
+فواتير استيراد: IM-2024-0001
+سندات قبض: RV-2024-0001
+سندات صرف: PV-2024-0001
+### 3. الطباعة الاحترافية (Professional Printing)
+قوالب طباعة مخصصة لكل نوع مستند
+معاينة قبل الطباعة
+دعم الشعار والبيانات الرسمية
+تنسيق A4 قياسي
+طباعة مباشرة أو حفظ PDF
+### 4. التصدير (Export)
+تصدير Excel لجميع التقارير
+تصدير PDF للمستندات
+تنسيق احترافي
+دعم اللغة العربية
+### 5. الحذف الآمن (Soft Delete)
+حذف منطقي بدلاً من الحذف الفعلي
+إمكانية الاستعادة
+الحفاظ على سلامة البيانات
+تطبيق على: العملاء، الوكلاء، الموظفين
+### 6. Audit Logging
+تسجيل جميع العمليات الحساسة
+تتبع المستخدم والوقت
+سجل التغييرات
+مراجعة الأمان
+### 7. Pagination
+تصفح سهل للبيانات الكبيرة
+10 عناصر افتراضياً
+قابل للتخصيص (حتى 100)
+أداء محسّن
+### 8. البحث والتصفية (Search & Filter)
+بحث متقدم في جميع الوحدات
+تصفية متعددة المعايير
+نتائج فورية
+حفظ التصفيات
+### 9. التحقق من الصلاحيات (Permission Checks)
+فحص الصلاحيات على مستوى الواجهة
+فحص الصلاحيات على مستوى API
+رسائل واضحة للمستخدم
+إخفاء الأزرار غير المصرح بها
+### 10. حالات التحميل (Loading States)
+مؤشرات تحميل واضحة
+Skeleton loaders
+رسائل خطأ مفيدة
+إعادة المحاولة التلقائية
+## الصيانة (Maintenance) ### Database Maintenance
+
+# Backup database
+pg_dump -U user -d customs_db > backup.sql
+
+# Restore database
+psql -U user -d customs_db < backup.sql
+
+# Clear all data (development only)
+cd backend
+npm run clear-data
+
+# Reseed database
+npm run seed
+
+# Rebuild ledger
+npm run rebuild-ledger
+### Log Management
+
+# View backend logs
+cd backend
+npm run pm2:logs
+
+# View Docker logs
+docker-compose logs -f backend
+
+# Clear logs
+pm2 flush
+### Performance Monitoring
+
+# PM2 monitoring
+npm run pm2:monit
+
+# Database queries
+# Use Prisma Studio
+npx prisma studio
+## استكشاف الأخطاء (Troubleshooting) ### مشاكل شائعة وحلولها #### 1. خطأ الاتصال بقاعدة البيانات
+
+# التحقق من تشغيل PostgreSQL
+docker ps | grep postgres
+
+# التحقق من DATABASE_URL في .env
+cat backend/.env | grep DATABASE_URL
+
+# إعادة تشغيل قاعدة البيانات
+docker-compose restart db
+#### 2. المنفذ مستخدم بالفعل
+
+# البحث عن العملية المستخدمة للمنفذ 3000
+# Linux/Mac
+lsof -i :3000
+
+# Windows
+netstat -ano | findstr :3000
+
+# إيقاف العملية أو تغيير PORT في .env
+#### 3. Frontend لا يتصل بـ Backend
+
+# التحقق من VITE_API_URL في frontend/.env
+cat frontend/.env
+
+# التحقق من تشغيل Backend
+curl http://localhost:3000/health
+
+# التحقق من CORS
+# تأكد من CORS_ORIGIN في backend/.env
+#### 4. خطأ Prisma Generate
+
+cd backend
+npx prisma generate
+npm run build
+#### 5. خطأ في الطباعة
+
+# التحقق من تثبيت Puppeteer
+cd backend
+npm install puppeteer
+
+# مسح الكاش
+rm -rf node_modules/.cache
+#### 6. مشاكل الأداء
+
+# التحقق من استخدام الذاكرة
+pm2 monit
+
+# إعادة تشغيل الخدمات
+pm2 restart all
+
+# تنظيف قاعدة البيانات
+# حذف البيانات القديمة
+## الوثائق الإضافية (Additional Documentation) ### Backend Documentation
+[README](backend/README.md) - نظرة عامة
+[DATABASE_SETUP](backend/DATABASE_SETUP.md) - إعداد قاعدة البيانات
+[AUTH_QUICK_START](backend/AUTH_QUICK_START.md) - دليل المصادقة
+[PM2_COMMANDS](backend/PM2_COMMANDS.md) - أوامر PM2
+[SWAGGER_DOCUMENTATION](backend/SWAGGER_DOCUMENTATION.md) - توثيق API
+### Frontend Documentation
+[README](frontend/README.md) - نظرة عامة
+[RESPONSIVE_DESIGN_GUIDE](frontend/RESPONSIVE_DESIGN_GUIDE.md) - التصميم المتجاوب
+[LOADING_STATES_GUIDE](frontend/LOADING_STATES_GUIDE.md) - حالات التحميل
+### Deployment Documentation
+[DEPLOYMENT](DEPLOYMENT.md) - دليل النشر الكامل
+[DEPLOYMENT_CHECKLIST](DEPLOYMENT_CHECKLIST.md) - قائمة مراجعة النشر
+### Testing Documentation
+[E2E_TESTING_GUIDE](E2E_TESTING_GUIDE.md) - دليل اختبارات E2E
+[PERFORMANCE_TESTING_GUIDE](PERFORMANCE_TESTING_GUIDE.md) - اختبارات الأداء
+## بيانات الاعتماد الافتراضية (Default Credentials)
+
+Username: admin
+Password: admin123
+⚠️ تحذير مهم: يجب تغيير كلمة المرور الافتراضية فوراً بعد أول تسجيل دخول!
+
+## الدعم والمساعدة (Support) ### للحصول على المساعدة:
+راجع الوثائق في مجلد المشروع
+تحقق من [قائمة المراجعة النهائية](FINAL_REVIEW_CHECKLIST.md)
+راجع [دليل استكشاف الأخطاء](#استكشاف-الأخطاء-troubleshooting)
+افتح Issue في GitHub
+### للإبلاغ عن مشكلة:
+وصف واضح للمشكلة
+خطوات إعادة إنتاج المشكلة
+لقطات شاشة إن أمكن
+سجلات الأخطاء (logs)
+## خارطة الطريق (Roadmap) ### المرحلة الحالية (v1.0) ✅
+نظام المصادقة والتفويض
+إدارة العملاء
+إدارة الوكلاء الملاحيين
+إدارة الفواتير (4 أنواع)
+إدارة السندات
+إدارة الخزنة والبنوك
+إدارة الموظفين والرواتب
+التقارير المالية والجمركية
+دفتر الأستاذ
+الإعدادات الشاملة
+الطباعة والتصدير
+النشر والتوثيق
+### المرحلة القادمة (v1.1) 🔄
+النسخ الاحتياطي التلقائي
+تحسينات الأداء للبيانات الكبيرة
+الإشعارات الفورية (Real-time Notifications)
+التقارير المخصصة (Custom Reports)
+لوحة تحكم محسّنة (Enhanced Dashboard)
+تطبيق الهاتف المحمول (Mobile App)
+### المرحلة المستقبلية (v2.0) 📋
+دعم اللغة الإنجليزية الكامل
+نظام الفروع المتعددة
+التكامل مع الأنظمة الخارجية
+الذكاء الاصطناعي للتنبؤات
+نظام الموافقات المتقدم
+تطبيق سطح المكتب
+## الملاحظات الفنية المهمة (Important Technical Notes) ### 1. معالجة الأرقام العشرية
+استخدام Decimal من Prisma لدقة عالية
+تجنب استخدام Number للمبالغ المالية
+التنسيق باستخدام formatCurrency() في Frontend
+### 2. التعامل مع التواريخ
+تخزين التواريخ بصيغة UTC في قاعدة البيانات
+تحويل إلى التوقيت المحلي في Frontend
+استخدام DateTime من Prisma
+### 3. الترجمة والتوطين
+جميع النصوص بالعربية في الواجهة
+دعم RTL في جميع المكونات
+استخدام خطوط عربية واضحة
+### 4. الأمان
+عدم تخزين كلمات المرور بشكل نصي
+استخدام HTTPS في الإنتاج
+تحديث المكتبات بانتظام
+مراجعة الصلاحيات دورياً
+### 5. الأداء
+استخدام Pagination لجميع القوائم
+تفعيل Caching للبيانات الثابتة
+تحسين الاستعلامات (Queries)
+مراقبة استخدام الموارد
+### 6. النسخ الاحتياطي
+نسخ احتياطي يومي لقاعدة البيانات
+حفظ النسخ في مكان آمن
+اختبار استعادة النسخ دورياً
+## الخلاصة (Summary)
+نظام إدارة العمليات الجمركية هو حل متكامل وحديث لإدارة جميع جوانب أعمال التخليص الجمركي. النظام مبني بأحدث التقنيات ويتبع أفضل الممارسات في التطوير والأمان والأداء.
+
+### النقاط الرئيسية:
+✅ تقنيات حديثة: NestJS, React, PostgreSQL, Prisma
+✅ أمان عالي: JWT, RBAC, Rate Limiting, Audit Logs
+✅ أداء محسّن: Caching, Pagination, Clustering
+✅ واجهة سهلة: RTL Support, Responsive Design, Loading States
+✅ وثائق شاملة: API Docs, User Guides, Deployment Guides
+✅ اختبارات: Unit Tests, E2E Tests, Manual Testing
+✅ نشر سهل: Docker, PM2, Nginx
+### للبدء:
+راجع [README.md](README.md) للنظرة العامة
+اتبع [دليل الإعداد](#التطوير-development) للتطوير
+راجع [دليل النشر](DEPLOYMENT.md) للإنتاج
+استخدم [قائمة المراجعة](FINAL_REVIEW_CHECKLIST.md) للتحقق
+--- </div>
+تم إنشاء هذا البرومبت في: 2024
+الإصدار: 1.0.0
+آخر تحديث: 2024
+
+--- <div align="center">
+صُنع بـ ❤️ لإدارة العمليات الجمركية
+
+Made with ❤️ for Customs Operations Management
+
+</div>
